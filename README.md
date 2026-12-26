@@ -4,5 +4,5 @@ Actions -> daily-episode -> Run workflow. بدون تحديد upload: يولّد
 
 أسرار المستودع (Settings -> Secrets and variables -> Actions):
 GEMINI_API_KEY, CF_ACCOUNT_ID, CF_API_TOKEN, MAKE_WEBHOOK_URL
-اختياري للتحليل: السر YT_API_KEY والمتغير YT_CHANNEL_ID
+التحليل يعمل من خلاصة القناة العامة. اختياري للمشتركين: السر YT_API_KEY.
 التشغيل اليومي: المتغير AUTO=true (لا تضفه قبل الموافقة). الرفع دائماً Private.

@@ -1,5 +1,6 @@
 """Daily run: idea + script (Gemini) -> images (Cloudflare FLUX) -> voice (Gemini TTS) -> render -> Make upload."""
 import base64, json, os, subprocess, urllib.request, wave
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from render import render
 
@@ -18,9 +19,26 @@ def call(url, body=None, headers={}):
 def gemini(model, body):
     return call(f"{GEMINI}/{model}:generateContent", body, {"x-goog-api-key": KEY})
 
+def feed_stats(cid):
+    """Public channel feed: views and likes per video, no API key needed."""
+    ns = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/"}
+    try:
+        with urllib.request.urlopen(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}", timeout=30) as r:
+            root = ET.fromstring(r.read())
+    except Exception as e:
+        print("stats unavailable:", e); return "no stats"
+    rows = []
+    for v in root.findall("a:entry", ns):
+        st, rating = v.find(".//m:statistics", ns), v.find(".//m:starRating", ns)
+        rows.append({"title": v.findtext("a:title", "", ns),
+                     "views": st.get("views") if st is not None else None,
+                     "likes": rating.get("count") if rating is not None else None})
+    return json.dumps(rows)
+
 def channel_stats():
     key, cid = os.environ.get("YT_API_KEY"), os.environ.get("YT_CHANNEL_ID")
-    if not (key and cid): return "no stats"
+    cid = cid or "UCZX0xLZ06KfQrL8aqZ3aXOA"
+    if not key: return feed_stats(cid)
     base = "https://www.googleapis.com/youtube/v3"
     ch = call(f"{base}/channels?part=statistics,contentDetails&id={cid}&key={key}")["items"][0]
     if ch["statistics"].get("videoCount") == "0": return json.dumps(ch["statistics"])
